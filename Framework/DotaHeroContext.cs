@@ -39,6 +39,7 @@ namespace Pathos.DotaHeroes.Framework
     public CodexQualifications Qualifications => Codex.Qualifications;
     public CodexRaces Races => Codex.Races;
     public CodexSchools Schools => Codex.Schools;
+    public CodexShops Shops => Codex.Shops;
     public CodexSkills Skills => Codex.Skills;
     public CodexSonics Sonics => Codex.Sonics;
     public CodexSpecials Specials => Codex.Specials;
@@ -186,6 +187,26 @@ namespace Pathos.DotaHeroes.Framework
         H.Gender = Gender;
         H.CustomGlyph = CustomGlyph;
       });
+    }
+
+    /// <summary>
+    /// 将自定义物品追加到指定官方商店的售卖清单（Shop.SellItems）。
+    /// Pathos 商店进货（Generator.StockShop）仅从 SellItems 抽取，仅设置 Item.Stock 不会自动上架。
+    /// </summary>
+    public void AddItemsToShop(Shop Shop, params Item[] NewItems)
+    {
+      if (Shop == null || NewItems == null || NewItems.Length == 0)
+        return;
+
+      var Merged = new List<Item>(Shop.SellItems.Count + NewItems.Length);
+      Merged.AddRange(Shop.SellItems);
+      foreach (var Item in NewItems)
+      {
+        if (Item != null && !Merged.Contains(Item))
+          Merged.Add(Item);
+      }
+
+      Shops.Edit(Shop).SetSellItems(Merged.ToArray());
     }
   }
 }

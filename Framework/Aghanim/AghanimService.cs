@@ -97,19 +97,23 @@ namespace Pathos.DotaHeroes.Framework.Aghanim
         I.Size = Size.Medium;
         I.Weight = Weight.FromPounds(4);
         I.Price = Gold.FromCoins(4200);
-        I.Rarity = 2;
+        I.Rarity = 15;
         I.Essence = Essence.FromUnits(60);
         I.Irreplicable = true;
         I.Sonic = Ctx.Sonics.magic;
 
-        I.SetEquip(EquipAction.Wield, Delay.OneSecond, Ctx.Sonics.chime, Audibility: 10);
-        I.SetOneHandedWeapon(
+        var Equip = I.SetEquip(EquipAction.Wield, Delay.FromTurns(10), Ctx.Sonics.chime, Audibility: 5);
+        Equip.AttackBoost = true;
+        Equip.DamageBoost = true;
+
+        var Weapon = I.SetOneHandedWeapon(
           Ctx.Skills.staff,
           Ctx.Sonics.hit,
-          Ctx.Elements.magical,
+          Ctx.Elements.physical,
           DamageType.Bludgeon,
-          2.d6(),
+          2.d8() + 2,
           _ => { });
+        Weapon.AttackModifier = Modifier.Plus3;
       });
 
       // 2. 阿哈利姆福佑：融合卷轴（1600g），消耗手持/背包神杖，永久固化神杖技能升级并腾出武器槽
@@ -125,7 +129,7 @@ namespace Pathos.DotaHeroes.Framework.Aghanim
         I.Size = Size.Tiny;
         I.Weight = Weight.FromUnits(20);
         I.Price = Gold.FromCoins(1600);
-        I.Rarity = 2;
+        I.Rarity = 15;
         I.Essence = Essence.FromUnits(25);
         I.Irreplicable = true;
         I.Sonic = Ctx.Sonics.magic;
@@ -151,7 +155,7 @@ namespace Pathos.DotaHeroes.Framework.Aghanim
         I.Size = Size.Tiny;
         I.Weight = Weight.FromUnits(50);
         I.Price = Gold.FromCoins(1400);
-        I.Rarity = 4;
+        I.Rarity = 45;
         I.Essence = Essence.FromUnits(20);
         I.Irreplicable = true;
         I.Sonic = Ctx.Sonics.magic;
@@ -163,6 +167,12 @@ namespace Pathos.DotaHeroes.Framework.Aghanim
           U.Apply.Nothing();
         });
       });
+
+      // 将 3 件物品加入对应官方商店的 SellItems（Pathos 商店进货只从 SellItems 抽取）
+      Ctx.AddItemsToShop(Ctx.Shops.antique_weapons_outlet, ScepterItem);
+      Ctx.AddItemsToShop(Ctx.Shops.secondhand_stationery_store, BlessingItem);
+      Ctx.AddItemsToShop(Ctx.Shops.jewellers, ShardItem);
+      Ctx.AddItemsToShop(Ctx.Shops.general_store, ScepterItem, BlessingItem, ShardItem);
     }
 
     private static void RegisterHooks()
@@ -535,7 +545,7 @@ namespace Pathos.DotaHeroes.Framework.Aghanim
         {
           (DotaLocalization.T("aghanim.item.key_ability"), DotaLocalization.T("aghanim.item.val_passive")),
           (DotaLocalization.T("aghanim.item.key_affects"), DotaLocalization.T("aghanim.item.val_allied_heroes")),
-          (DotaLocalization.T("aghanim.item.key_price"), DotaHelpColor.Skill(DotaLocalization.Format("aghanim.item.val_price_weapon", 4200, "2d6")))
+          (DotaLocalization.T("aghanim.item.key_price"), DotaHelpColor.Skill(DotaLocalization.Format("aghanim.item.val_price_weapon", 4200, "2d8+2")))
         },
         BuildStatLines = _ => new[]
         {
