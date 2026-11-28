@@ -336,6 +336,7 @@ namespace Pathos.DotaHeroes.Heroes
                   : DotaLocalization.T("axe.skill.desc_max_suffix")),
           TitleResolver: () => DotaLocalization.T("axe.skill.e.title"),
           DescriptionResolver: () => DotaLocalization.T("axe.help.e.desc"),
+          PassiveHelpId: "axe.counter_helix",
           Stats: new[]
           {
             DotaSkillStat.Of("ui.stat.trigger_hits", Lv => Lv > 0 ? $"{GetHelixThresholdByLevel(Lv)}" : null),
@@ -362,7 +363,8 @@ namespace Pathos.DotaHeroes.Heroes
             DotaSkillStat.Of("ui.stat.elite_armor", Lv => Lv > 0 ? $"+{CullingEliteArmorTenths[Math.Clamp(Lv - 1, 0, 2)] / 10.0f:0.#}" : null)
           }),
         HeroDisplayNameResolver: () => DotaLocalization.T("axe.hero_display"),
-        PrimaryAttribute: DotaPrimaryAttribute.Strength);
+        PrimaryAttribute: DotaPrimaryAttribute.Strength,
+        InnatePassiveId: "axe.one_man_army");
 
       HeroSkillRegistry.Register(Ctx, Build);
     }

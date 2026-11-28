@@ -78,7 +78,8 @@ namespace Pathos.DotaHeroes.Framework.Skills
       Func<string> TitleResolver = null,
       DotaPrimaryAttribute PrimaryAttribute = DotaPrimaryAttribute.Universal,
       IReadOnlyList<DotaSkillStat> Stats = null,
-      Func<string> DescriptionResolver = null)
+      Func<string> DescriptionResolver = null,
+      string PassiveHelpId = null)
     {
       if (string.IsNullOrWhiteSpace(Id))
         throw new ArgumentException("DotaSkillSlot Id cannot be null or empty.", nameof(Id));
@@ -99,6 +100,7 @@ namespace Pathos.DotaHeroes.Framework.Skills
       this.PrimaryAttribute = PrimaryAttribute;
       this.Stats = Stats ?? Array.Empty<DotaSkillStat>();
       this.DescriptionResolver = DescriptionResolver;
+      this.PassiveHelpId = PassiveHelpId;
     }
 
     private readonly Func<string> DescriptionResolver;
@@ -137,6 +139,9 @@ namespace Pathos.DotaHeroes.Framework.Skills
     public Func<int, string> DescribeLevel { get; }
     public Action<object, Character, int> OnUpgrade { get; }
     public DotaPrimaryAttribute PrimaryAttribute { get; }
+
+    /// <summary>被动技能关联的 DotaSpellHelpBridge 被动帮助 ID（用于拉取机制说明与神杖/魔晶升级）。</summary>
+    public string PassiveHelpId { get; }
 
     /// <summary>技能面板升级预览数值行（当前等级 → 下一级）。</summary>
     public IReadOnlyList<DotaSkillStat> Stats { get; }
@@ -216,7 +221,8 @@ namespace Pathos.DotaHeroes.Framework.Skills
       Action<object, Character, int> OnUpgrade = null,
       Func<string> TitleResolver = null,
       IReadOnlyList<DotaSkillStat> Stats = null,
-      Func<string> DescriptionResolver = null)
+      Func<string> DescriptionResolver = null,
+      string PassiveHelpId = null)
     {
       return new DotaSkillSlot(
         Id: Id,
@@ -231,7 +237,8 @@ namespace Pathos.DotaHeroes.Framework.Skills
         OnUpgrade: OnUpgrade,
         TitleResolver: TitleResolver,
         Stats: Stats,
-        DescriptionResolver: DescriptionResolver);
+        DescriptionResolver: DescriptionResolver,
+        PassiveHelpId: PassiveHelpId);
     }
 
     /// <summary>
@@ -453,7 +460,8 @@ namespace Pathos.DotaHeroes.Framework.Skills
       string HeroDisplayName,
       IReadOnlyList<DotaSkillSlot> Slots,
       Glyph IconGlyph = null,
-      Func<string> HeroDisplayNameResolver = null)
+      Func<string> HeroDisplayNameResolver = null,
+      string InnatePassiveId = null)
     {
       if (string.IsNullOrWhiteSpace(ClassName))
         throw new ArgumentException("ClassName cannot be null or empty.", nameof(ClassName));
@@ -463,12 +471,15 @@ namespace Pathos.DotaHeroes.Framework.Skills
       this.HeroDisplayNameResolver = HeroDisplayNameResolver;
       this.Slots = Slots ?? throw new ArgumentNullException(nameof(Slots));
       this.IconGlyph = IconGlyph;
+      this.InnatePassiveId = InnatePassiveId;
     }
 
     public string ClassName { get; }
     public string HeroDisplayName => HeroDisplayNameResolver?.Invoke() ?? StaticHeroDisplayName;
     public IReadOnlyList<DotaSkillSlot> Slots { get; }
     public Glyph IconGlyph { get; }
+    /// <summary>先天技能对应的 DotaSpellHelpBridge 被动帮助 ID（展示在 F2 技能栏最左侧）。</summary>
+    public string InnatePassiveId { get; }
 
     public static HeroSkillBuild CreateStandard(
       string ClassName,
@@ -480,7 +491,8 @@ namespace Pathos.DotaHeroes.Framework.Skills
       DotaSkillSlot SlotE,
       DotaSkillSlot SlotR,
       Func<string> HeroDisplayNameResolver = null,
-      DotaPrimaryAttribute PrimaryAttribute = DotaPrimaryAttribute.Universal)
+      DotaPrimaryAttribute PrimaryAttribute = DotaPrimaryAttribute.Universal,
+      string InnatePassiveId = null)
     {
       var Slots = new[]
       {
@@ -491,7 +503,7 @@ namespace Pathos.DotaHeroes.Framework.Skills
         DotaSkillSlot.CreateStandardAttributeBonus(HeroId, IconGlyph, PrimaryAttribute)
       };
 
-      return new HeroSkillBuild(ClassName, HeroDisplayName, Slots, IconGlyph, HeroDisplayNameResolver);
+      return new HeroSkillBuild(ClassName, HeroDisplayName, Slots, IconGlyph, HeroDisplayNameResolver, InnatePassiveId);
     }
   }
 }

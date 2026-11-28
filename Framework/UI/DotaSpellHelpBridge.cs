@@ -72,6 +72,45 @@ namespace Pathos.DotaHeroes.Framework.UI
   }
 
   /// <summary>
+  /// DOTA2 风格物品帮助面板渲染上下文（背包/商店/地上/百科点开物品时由 HelpContext.CompileItem 触发）。
+  /// </summary>
+  public sealed class DotaItemHelpContext
+  {
+    public Item Item { get; init; }
+    public Character Character { get; init; }
+    public Asset Asset { get; init; }
+    public object Engine { get; init; }
+  }
+
+  /// <summary>
+  /// 物品帮助面板中的「当前英雄专属升级」区块数据（对照 DOTA2 神杖/福佑/魔晶物品卡片下方区块）。
+  /// </summary>
+  public sealed class DotaItemHeroUpgradeView
+  {
+    public string Title { get; init; }
+    public string StateTag { get; init; }
+    public bool Active { get; init; }
+    public string Summary { get; init; }
+    public IReadOnlyList<string> Bullets { get; init; } = Array.Empty<string>();
+  }
+
+  /// <summary>
+  /// 单个 DOTA2 物品的自定义帮助面板定义（如阿哈利姆神杖、阿哈利姆福佑、阿哈利姆魔晶）。
+  /// </summary>
+  public sealed class DotaItemHelpSpec
+  {
+    public string ItemName { get; init; }
+    public Func<DotaItemHelpContext, IReadOnlyList<(string Key, string Value)>> BuildMetaRows { get; init; }
+    public Func<DotaItemHelpContext, IReadOnlyList<string>> BuildStatLines { get; init; }
+    public Func<string> PassiveHeaderResolver { get; init; }
+    public Colour PassiveHeaderColour { get; init; }
+    public Func<DotaItemHelpContext, IReadOnlyList<string>> BuildPassiveLines { get; init; }
+    public Func<DotaItemHelpContext, DotaItemHeroUpgradeView> BuildHeroUpgrade { get; init; }
+    public Func<DotaItemHelpContext, IReadOnlyList<(string HeroName, string UpgradeSummary)>> BuildAllHeroSummaries { get; init; }
+    public Func<string> LoreResolver { get; init; }
+  }
+
+  /// <summary>
   /// 技能帮助面板语义着色工具：
   /// 按数值来源为同一行内的不同数字着以高对比度语义色，帮助玩家一眼区分伤害/属性/技能/天赋/被动/治疗/蓝耗来源。
   /// </summary>
@@ -164,6 +203,9 @@ namespace Pathos.DotaHeroes.Framework.UI
     private static readonly ConcurrentDictionary<string, DotaPassiveHelpSpec> PassiveSpecs =
       new(StringComparer.OrdinalIgnoreCase);
 
+    private static readonly ConcurrentDictionary<string, DotaItemHelpSpec> ItemSpecs =
+      new(StringComparer.OrdinalIgnoreCase);
+
     private static FieldInfo HelpContextShellField;
     private static PropertyInfo ShellEngineProp;
 
@@ -171,6 +213,7 @@ namespace Pathos.DotaHeroes.Framework.UI
     private static ConstructorInfo HelpEntryCtor;
     private static PropertyInfo HelpItemTypeProp;
     private static MethodInfo HelpEntryDescriptionMethod;
+    private static MethodInfo HelpEntryInscriptionMethod;
     private static MethodInfo HelpEntryHighlightMethod;
     private static MethodInfo HelpEntryPropertyMethod;
     private static MethodInfo HelpEntryInformationMethod;
@@ -229,6 +272,24 @@ namespace Pathos.DotaHeroes.Framework.UI
       Specs[Spec.SpellName] = Spec;
     }
 
+    internal static bool TryGetSpellSpec(string SpellName, out DotaSpellHelpSpec Spec)
+    {
+      Spec = null;
+      return !string.IsNullOrWhiteSpace(SpellName) && Specs.TryGetValue(SpellName, out Spec);
+    }
+
+    internal static bool TryGetPassiveSpec(string PassiveId, out DotaPassiveHelpSpec Spec)
+    {
+      Spec = null;
+      return !string.IsNullOrWhiteSpace(PassiveId) && PassiveSpecs.TryGetValue(PassiveId, out Spec);
+    }
+
+    internal static bool TryGetSemanticColour(string Tag, out Colour Colour)
+    {
+      Colour = null;
+      return !string.IsNullOrWhiteSpace(Tag) && SemanticPalette.TryGetValue(Tag, out Colour);
+    }
+
     /// <summary>
     /// 注册被动 / 先天技能的帮助面板（按 <see cref="DotaPassiveHelpSpec.Id"/> 匹配，零 Codex.Properties，点击状态栏徽章弹出原生帮助弹窗）。
     /// </summary>
@@ -238,6 +299,17 @@ namespace Pathos.DotaHeroes.Framework.UI
         return;
 
       PassiveSpecs[Spec.Id] = Spec;
+    }
+
+    /// <summary>
+    /// 注册 DOTA2 风格物品帮助面板（按 <see cref="DotaItemHelpSpec.ItemName"/> 匹配，覆盖背包、商店、地面与百科中的物品详情）。
+    /// </summary>
+    public static void RegisterItem(DotaItemHelpSpec Spec)
+    {
+      if (Spec == null || string.IsNullOrWhiteSpace(Spec.ItemName))
+        return;
+
+      ItemSpecs[Spec.ItemName] = Spec;
     }
 
     /// <summary>
@@ -442,6 +514,7 @@ namespace Pathos.DotaHeroes.Framework.UI
         HelpEntryCtor = HelpEntryType.GetConstructor(AnyInstance, null, Type.EmptyTypes, null);
         HelpItemTypeProp = HelpItemType.GetProperty("Type", AnyInstance);
         HelpEntryDescriptionMethod = HelpEntryType.GetMethod("Description", AnyInstance, null, new[] { typeof(string) }, null);
+        HelpEntryInscriptionMethod = HelpEntryType.GetMethod("Inscription", AnyInstance, null, new[] { typeof(string) }, null);
         HelpEntryHighlightMethod = HelpEntryType.GetMethod("Highlight", AnyInstance, null, new[] { typeof(string), typeof(Colour) }, null);
         HelpEntryPropertyMethod = HelpEntryType.GetMethod("Property", AnyInstance, null, new[] { typeof(string), typeof(string) }, null);
         HelpEntryInformationMethod = HelpEntryType.GetMethod("Information", AnyInstance, null, new[] { typeof(string) }, null);
@@ -461,6 +534,15 @@ namespace Pathos.DotaHeroes.Framework.UI
           typeof(DotaSpellHelpBridge),
           Postfix: nameof(CompileSpellPostfix),
           Tag: "SpellHelp");
+
+        PathosClientReflection.PatchSafe(
+          Harmony,
+          HelpContextType,
+          "CompileItem",
+          new[] { typeof(Item), typeof(Character), typeof(Asset) },
+          typeof(DotaSpellHelpBridge),
+          Postfix: nameof(CompileItemPostfix),
+          Tag: "ItemHelp");
 
         if (HelpRenderType != null && HelpPropertyType != null && HelpBlockType != null && HelpSearchType != null)
         {
@@ -709,6 +791,128 @@ namespace Pathos.DotaHeroes.Framework.UI
       HelpBlockAddRunMethod.Invoke(HelpBlock, new object[] { Text, Search, FontAction });
     }
 
+    private static void CompileItemPostfix(object __instance, Item Item, Character ActiveCharacter, Asset Asset, ref object __result)
+    {
+      if (__result == null || Item == null || string.IsNullOrEmpty(Item.Name))
+        return;
+
+      if (!ItemSpecs.TryGetValue(Item.Name, out var Spec))
+        return;
+
+      try
+      {
+        if (HelpEntryItemListField?.GetValue(__result) is not IList ItemList)
+          return;
+
+        object Shell = HelpContextShellField?.GetValue(__instance);
+        object Engine = Shell != null ? ShellEngineProp?.GetValue(Shell) : null;
+        var ResolvedChar = ActiveCharacter ?? ResolveMainCharacter(Engine);
+
+        // 清空原生杂乱的英文描述与「什么也不发生」使用说明，按 DOTA2 7.42 物品卡片结构重建
+        ItemList.Clear();
+
+        var HelpCtx = new DotaItemHelpContext
+        {
+          Item = Item,
+          Character = ResolvedChar,
+          Asset = Asset,
+          Engine = Engine
+        };
+
+        // 1. 顶部元信息（技能：被动 / 影响：友方英雄 / 价格与物品类型）
+        var MetaRows = Spec.BuildMetaRows?.Invoke(HelpCtx);
+        if (MetaRows != null)
+        {
+          foreach (var (Key, Value) in MetaRows)
+          {
+            if (!string.IsNullOrEmpty(Key) && !string.IsNullOrEmpty(Value))
+              InvokeProperty(__result, Key, Value);
+          }
+        }
+
+        // 2. 属性加成列表（如神杖：+2 全属性、+12 生命值、+9 魔法值）
+        var StatLines = Spec.BuildStatLines?.Invoke(HelpCtx);
+        if (StatLines != null && StatLines.Count > 0)
+        {
+          foreach (var Line in StatLines)
+          {
+            if (!string.IsNullOrWhiteSpace(Line))
+              InvokeInformation(__result, $"{LayoutBulletPrefix}{Line}");
+          }
+        }
+
+        // 3. 「被动：技能升级」阿哈利姆深蓝高亮横条 + 被动机制说明
+        string PassiveHeader = Spec.PassiveHeaderResolver?.Invoke();
+        if (!string.IsNullOrWhiteSpace(PassiveHeader))
+        {
+          InvokeHighlight(
+            __result,
+            LayoutSectionPrefix + PassiveHeader,
+            Spec.PassiveHeaderColour ?? Colour.FromArgb(255, 42, 108, 196));
+        }
+
+        var PassiveLines = Spec.BuildPassiveLines?.Invoke(HelpCtx);
+        if (PassiveLines != null)
+        {
+          foreach (var Line in PassiveLines)
+          {
+            if (!string.IsNullOrWhiteSpace(Line))
+              InvokeInformation(__result, $"{LayoutBulletPrefix}{Line}");
+          }
+        }
+
+        // 4. 当前英雄专属升级区块（或在百科/非 DOTA2 英雄时展示全英雄升级总览）
+        var HeroUpgrade = Spec.BuildHeroUpgrade?.Invoke(HelpCtx);
+        if (HeroUpgrade != null && !string.IsNullOrWhiteSpace(HeroUpgrade.Title))
+        {
+          string UpgradeHeader = string.IsNullOrWhiteSpace(HeroUpgrade.StateTag)
+            ? HeroUpgrade.Title
+            : $"{HeroUpgrade.Title}  [{HeroUpgrade.StateTag}]";
+          InvokeHighlight(
+            __result,
+            LayoutSectionPrefix + UpgradeHeader,
+            HeroUpgrade.Active ? Colour.FromArgb(255, 58, 134, 232) : Colour.FromArgb(255, 38, 66, 104));
+
+          if (!string.IsNullOrWhiteSpace(HeroUpgrade.Summary))
+            InvokeInformation(__result, $"{LayoutBulletPrefix}{DotaHelpColor.Aghanim(HeroUpgrade.Summary)}");
+
+          if (HeroUpgrade.Bullets != null)
+          {
+            foreach (var B in HeroUpgrade.Bullets)
+            {
+              if (!string.IsNullOrWhiteSpace(B))
+                InvokeInformation(__result, $"{LayoutBulletPrefix}· {B}");
+            }
+          }
+        }
+        else
+        {
+          var AllSummaries = Spec.BuildAllHeroSummaries?.Invoke(HelpCtx);
+          if (AllSummaries != null && AllSummaries.Count > 0)
+          {
+            InvokeHighlight(
+              __result,
+              LayoutSectionPrefix + DotaLocalization.T("aghanim.item.all_heroes_header"),
+              Colour.FromArgb(255, 38, 66, 104));
+            foreach (var (HeroName, UpgradeSummary) in AllSummaries)
+            {
+              if (!string.IsNullOrWhiteSpace(HeroName) && !string.IsNullOrWhiteSpace(UpgradeSummary))
+                InvokeProperty(__result, LayoutLiveRowPrefix + HeroName, UpgradeSummary);
+            }
+          }
+        }
+
+        // 5. 底部原版风味引言（Inscription 斜体样式，复刻 DOTA2 卡片底部引言）
+        string Lore = Spec.LoreResolver?.Invoke();
+        if (!string.IsNullOrWhiteSpace(Lore))
+          HelpEntryInscriptionMethod?.Invoke(__result, new object[] { Lore });
+      }
+      catch (Exception Ex)
+      {
+        HookBootstrap.WriteError($"DotaSpellHelpBridge.CompileItemPostfix failed for '{Item.Name}': {Ex}");
+      }
+    }
+
     private static void CompileSpellPostfix(object __instance, Character Character, Spell Spell, ref object __result)
     {
       if (__result == null || Spell == null || string.IsNullOrEmpty(Spell.Name))
@@ -911,13 +1115,13 @@ namespace Pathos.DotaHeroes.Framework.UI
           ? DotaLocalization.T("aghanim.help.tag_active")
           : DotaLocalization.T("aghanim.help.tag_inactive");
         string Header = DotaLocalization.Format("aghanim.help.section_scepter", Tag);
-        if (Active)
-          InvokeHighlight(Entry, LayoutSectionPrefix + Header, Colour.CornflowerBlue);
-        else
-          InvokeProperty(Entry, LayoutTierHdrPrefix + DotaLocalization.T("aghanim.help.scepter.title"), Tag);
+        InvokeHighlight(
+          Entry,
+          LayoutSectionPrefix + Header,
+          Active ? Colour.FromArgb(255, 58, 134, 232) : Colour.FromArgb(255, 42, 66, 98));
 
         if (!string.IsNullOrWhiteSpace(ScepterSpec.Summary))
-          InvokeInformation(Entry, $"{LayoutBulletPrefix}· {ScepterSpec.Summary}");
+          InvokeInformation(Entry, $"{LayoutBulletPrefix}{DotaHelpColor.Aghanim(ScepterSpec.Summary)}");
 
         var Bullets = ScepterSpec.BuildDetailBullets?.Invoke(Character);
         if (Bullets != null)
@@ -937,13 +1141,13 @@ namespace Pathos.DotaHeroes.Framework.UI
           ? DotaLocalization.T("aghanim.help.tag_active")
           : DotaLocalization.T("aghanim.help.tag_inactive");
         string Header = DotaLocalization.Format("aghanim.help.section_shard", Tag);
-        if (Active)
-          InvokeHighlight(Entry, LayoutSectionPrefix + Header, Colour.DeepSkyBlue);
-        else
-          InvokeProperty(Entry, LayoutTierHdrPrefix + DotaLocalization.T("aghanim.help.shard.title"), Tag);
+        InvokeHighlight(
+          Entry,
+          LayoutSectionPrefix + Header,
+          Active ? Colour.FromArgb(255, 36, 152, 224) : Colour.FromArgb(255, 36, 62, 90));
 
         if (!string.IsNullOrWhiteSpace(ShardSpec.Summary))
-          InvokeInformation(Entry, $"{LayoutBulletPrefix}· {ShardSpec.Summary}");
+          InvokeInformation(Entry, $"{LayoutBulletPrefix}{DotaHelpColor.Aghanim(ShardSpec.Summary)}");
 
         var Bullets = ShardSpec.BuildDetailBullets?.Invoke(Character);
         if (Bullets != null)

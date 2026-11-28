@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -499,16 +500,35 @@ namespace Pathos.DotaHeroes.Framework.Talents
       private static readonly Inv.Colour UpgradeGreenColour = Inv.Colour.FromArgb(255, 146, 222, 120);
       private static readonly Inv.Colour WarnColour = Inv.Colour.FromArgb(255, 214, 120, 96);
 
-      private static readonly Inv.Colour TooltipBgColour = Inv.Colour.FromArgb(252, 20, 23, 28);
-      private static readonly Inv.Colour TooltipBorderColour = Inv.Colour.FromArgb(255, 70, 78, 90);
-      private static readonly Inv.Colour AghanimActiveBgColour = Inv.Colour.FromArgb(255, 22, 42, 72);
-      private static readonly Inv.Colour AghanimActiveHoverBgColour = Inv.Colour.FromArgb(255, 30, 56, 94);
-      private static readonly Inv.Colour AghanimActiveBorderColour = Inv.Colour.FromArgb(255, 96, 178, 255);
+      private static readonly Inv.Colour TooltipBgColour = Inv.Colour.FromArgb(254, 21, 27, 34);
+      private static readonly Inv.Colour TooltipBorderColour = Inv.Colour.FromArgb(255, 52, 66, 82);
+      private static readonly Inv.Colour TooltipHeaderBgColour = Inv.Colour.FromArgb(255, 30, 39, 50);
+      private static readonly Inv.Colour TooltipRuleColour = Inv.Colour.FromArgb(255, 44, 56, 70);
+      private static readonly Inv.Colour TooltipMechBoxBgColour = Inv.Colour.FromArgb(255, 33, 45, 58);
+      private static readonly Inv.Colour TooltipMechBoxBorderColour = Inv.Colour.FromArgb(255, 48, 64, 82);
+
+      private static readonly Inv.Colour InnateBadgeBgColour = Inv.Colour.FromArgb(255, 62, 55, 45);
+      private static readonly Inv.Colour InnateBadgeTextColour = Inv.Colour.FromArgb(255, 208, 194, 166);
+      private static readonly Inv.Colour InnateBorderColour = Inv.Colour.FromArgb(255, 134, 114, 76);
+
+      private static readonly Inv.Colour UpgradeBadgeBgColour = Inv.Colour.FromArgb(255, 42, 57, 72);
+      private static readonly Inv.Colour UpgradeBadgeTextColour = Inv.Colour.FromArgb(255, 160, 184, 208);
+
+      private static readonly Inv.Colour AghHeaderBgColour = Inv.Colour.FromArgb(255, 24, 46, 74);
+      private static readonly Inv.Colour AghHeaderActiveBgColour = Inv.Colour.FromArgb(255, 30, 68, 118);
+      private static readonly Inv.Colour AghBoxBgColour = Inv.Colour.FromArgb(255, 18, 28, 40);
+      private static readonly Inv.Colour AghBoxBorderColour = Inv.Colour.FromArgb(255, 42, 74, 112);
+      private static readonly Inv.Colour AghBoxActiveBorderColour = Inv.Colour.FromArgb(255, 86, 168, 255);
       private static readonly Inv.Colour AghanimTextColour = Inv.Colour.FromArgb(255, 165, 218, 255);
 
-      private const int AbilityIconSize = 54;
-      private const int AbilityColumnWidth = 64;
-      private const int TooltipWidth = 320;
+      private static readonly Inv.Colour ManaSquareColour = Inv.Colour.FromArgb(255, 0, 154, 255);
+      private static readonly Inv.Colour ManaTextColour = Inv.Colour.FromArgb(255, 138, 212, 255);
+      private static readonly Inv.Colour StatActiveColour = Inv.Colour.FromArgb(255, 244, 248, 252);
+      private static readonly Inv.Colour StatDimColour = Inv.Colour.FromArgb(255, 122, 134, 148);
+
+      private const int AbilityIconSize = 48;
+      private const int AbilityColumnWidth = 56;
+      private const int TooltipWidth = 356;
 
       private readonly object StagePanel;
       private readonly Inv.Surface Surface;
@@ -621,7 +641,7 @@ namespace Pathos.DotaHeroes.Framework.Talents
 
         if (SidePanelFrame != null)
         {
-          int PanelW = Math.Max(EdgeW, 440);
+          int PanelW = Math.Max(EdgeW, 472);
           SidePanelFrame.Size.SetWidth(PanelW);
         }
       }
@@ -750,7 +770,7 @@ namespace Pathos.DotaHeroes.Framework.Talents
         SidePanelFrame.Corner.Set(3);
         // 底部留足 112px 避开左下角圆形菜单栏，顶部留足 68px 避开菜单按钮
         SidePanelFrame.Margin.Set(4, 68, 0, 112);
-        SidePanelFrame.Size.SetWidth(Math.Max(GetStageEdgeWidth(StagePanel), 440));
+        SidePanelFrame.Size.SetWidth(Math.Max(GetStageEdgeWidth(StagePanel), 472));
         SidePanelFrame.Size.SetMaximumHeight(700);
 
         var RootOverlay = Surface.NewOverlay();
@@ -866,15 +886,8 @@ namespace Pathos.DotaHeroes.Framework.Talents
 
           ContentStack.AddPanel(BuildSectionCaption(DotaLocalization.T("ui.panel.section.skills")));
 
-          ContentStack.AddPanel(BuildAbilityBar(Character, SkillBuild));
-        }
-
-        if (AghanimRegistry.TryGetSpec(Character, out var AghSpec) &&
-            (AghSpec.Scepter != null || AghSpec.Shard != null))
-        {
-          ContentStack.AddPanel(BuildDivider());
-          ContentStack.AddPanel(BuildSectionCaption(DotaLocalization.T("ui.panel.section.aghanim")));
-          ContentStack.AddPanel(BuildAghanimBar(Character, AghSpec));
+          AghanimRegistry.TryGetSpec(Character, out var AghSpec);
+          ContentStack.AddPanel(BuildAbilityBar(Character, SkillBuild, AghSpec));
         }
       }
 
@@ -1090,18 +1103,82 @@ namespace Pathos.DotaHeroes.Framework.Talents
         return Card;
       }
 
-      // ───────────────────────── 技能栏 ─────────────────────────
+      // ───────────────────────── 技能栏（DOTA2 7.42 HUD 一排结构） ─────────────────────────
 
-      private Inv.Panel BuildAbilityBar(Character Character, HeroSkillBuild SkillBuild)
+      private Inv.Panel BuildAbilityBar(Character Character, HeroSkillBuild SkillBuild, HeroAghanimSpec AghSpec)
       {
         var Bar = Surface.NewHorizontalStack();
         Bar.Alignment.TopCenter();
         Bar.Margin.Set(0, 0, 0, 8);
 
+        // 最左侧：先天技能（对齐 DOTA2 7.42 HUD 天赋与 Q 之间的先天图标）
+        if (!string.IsNullOrWhiteSpace(SkillBuild.InnatePassiveId) &&
+            DotaSpellHelpBridge.TryGetPassiveSpec(SkillBuild.InnatePassiveId, out var InnateSpec))
+        {
+          Bar.AddPanel(BuildInnateColumn(Character, InnateSpec));
+        }
+
         foreach (var Slot in SkillBuild.Slots)
           Bar.AddPanel(BuildAbilityColumn(Character, Slot));
 
+        // 最右侧：阿哈利姆神杖 + 魔晶纵置双槽位（对齐 DOTA2 7.42 HUD 右侧阿哈利姆徽章）
+        if (AghSpec != null && (AghSpec.Scepter != null || AghSpec.Shard != null))
+          Bar.AddPanel(BuildAghanimHudColumn(Character, AghSpec));
+
         return Bar;
+      }
+
+      private Inv.Panel BuildInnateColumn(Character Character, DotaPassiveHelpSpec InnateSpec)
+      {
+        var Column = Surface.NewVerticalStack();
+        Column.Size.SetWidth(AbilityColumnWidth);
+        Column.Margin.Set(2, 0, 4, 0);
+
+        // 与上方金色「+」按钮等高占位，保证整排图标水平对齐
+        var TopSpacer = Surface.NewFrame();
+        TopSpacer.Size.Set(AbilityIconSize, 18);
+        TopSpacer.Margin.Set(0, 0, 0, 3);
+        Column.AddPanel(TopSpacer);
+
+        var IconOverlay = Surface.NewOverlay();
+        var GlyphImg = InnateSpec.IconGlyph != null ? GetGlyphImage(InnateSpec.IconGlyph) : null;
+        if (GlyphImg != null)
+        {
+          var Graphic = Surface.NewGraphic();
+          Graphic.Image = GlyphImg;
+          Graphic.Size.Set(AbilityIconSize - 6, AbilityIconSize - 6);
+          Graphic.Alignment.Center();
+          IconOverlay.AddPanel(Graphic);
+        }
+
+        var TagFrame = Surface.NewFrame();
+        TagFrame.Alignment.TopLeft();
+        TagFrame.Background.Colour = InnateBadgeBgColour;
+        TagFrame.Padding.Set(3, 0);
+        var TagLbl = CreateLabel(InnateBadgeTextColour, FontSize: 10);
+        TagLbl.Text = DotaLocalization.T("ui.skill.innate_hotkey");
+        TagFrame.Content = TagLbl;
+        IconOverlay.AddPanel(TagFrame);
+
+        var IconBtn = Surface.NewFlatButton();
+        IconBtn.Size.Set(AbilityIconSize, AbilityIconSize);
+        IconBtn.Alignment.Center();
+        IconBtn.Border.Set(2);
+        AttachHover(IconBtn, IconBgColour, InnateBorderColour, IconBgColour, GoldBrightColour);
+        IconBtn.Tooltip.Content = BuildInnateTooltip(Character, InnateSpec);
+        IconBtn.Content = IconOverlay;
+        IconBtn.SingleTapEvent += () => { };
+        Column.AddPanel(IconBtn);
+
+        // 底部细金褐条，与技能等级格对齐
+        var UnderBar = Surface.NewFrame();
+        UnderBar.Size.Set(AbilityIconSize - 10, 4);
+        UnderBar.Alignment.TopCenter();
+        UnderBar.Margin.Set(0, 5, 0, 0);
+        UnderBar.Background.Colour = InnateBorderColour;
+        Column.AddPanel(UnderBar);
+
+        return Column;
       }
 
       private Inv.Panel BuildAbilityColumn(Character Character, DotaSkillSlot Slot)
@@ -1208,102 +1285,149 @@ namespace Pathos.DotaHeroes.Framework.Talents
         return Pips;
       }
 
-      // ───────────────────────── 阿哈利姆神杖与魔晶 ─────────────────────────
+      // ───────────────────────── 阿哈利姆神杖与魔晶（DOTA2 7.42 HUD 整合双槽位） ─────────────────────────
 
-      private Inv.Panel BuildAghanimBar(Character Character, HeroAghanimSpec Spec)
+      private Inv.Panel BuildAghanimHudColumn(Character Character, HeroAghanimSpec Spec)
       {
-        var Table = Surface.NewTable();
-        Table.Margin.Set(0, 0, 0, 8);
-        var ColL = Table.AddStarColumn(1);
-        var ColGap = Table.AddFixedColumn(8);
-        var ColR = Table.AddStarColumn(1);
-        var Row = Table.AddAutoRow();
+        bool HasScepter = AghanimService.HasScepter(Character);
+        bool IsBlessing = AghanimService.HasScepterBlessing(Character);
+        bool IsEquipped = AghanimService.HasEquippedScepter(Character);
+        bool HasShard = AghanimService.HasShard(Character);
 
-        if (Spec.Scepter != null)
-          Table.GetCell(ColL, Row).Content = BuildAghanimTile(Character, Spec.Scepter, IsScepter: true);
-        if (Spec.Shard != null)
-          Table.GetCell(ColR, Row).Content = BuildAghanimTile(Character, Spec.Shard, IsScepter: false);
+        var Column = Surface.NewVerticalStack();
+        Column.Size.SetWidth(46);
+        Column.Margin.Set(4, 0, 2, 0);
 
-        return Table;
+        var TopSpacer = Surface.NewFrame();
+        TopSpacer.Size.Set(44, 18);
+        TopSpacer.Margin.Set(0, 0, 0, 3);
+        Column.AddPanel(TopSpacer);
+
+        // 纵置双图标槽：上半神杖，下半魔晶
+        var SlotStack = Surface.NewVerticalStack();
+        SlotStack.Alignment.Center();
+
+        Glyph ScepterGlyph = IsBlessing && !IsEquipped
+          ? (AghanimService.BlessingGlyph ?? AghanimService.ScepterGlyph)
+          : AghanimService.ScepterGlyph;
+
+        SlotStack.AddPanel(BuildAghanimMiniSlot(
+          ScepterGlyph,
+          Active: HasScepter,
+          BorderColour: HasScepter ? (IsBlessing ? GoldBorderColour : AghBoxActiveBorderColour) : TileBorderColour));
+
+        var Gap = Surface.NewFrame();
+        Gap.Size.SetHeight(2);
+        SlotStack.AddPanel(Gap);
+
+        SlotStack.AddPanel(BuildAghanimMiniSlot(
+          AghanimService.ShardGlyph,
+          Active: HasShard,
+          BorderColour: HasShard ? AghBoxActiveBorderColour : TileBorderColour));
+
+        var OuterBorder = (HasScepter || HasShard) ? AghBoxActiveBorderColour : TileBorderColour;
+        var OuterBg = (HasScepter || HasShard) ? AghBoxBgColour : TileDimBgColour;
+
+        var Btn = Surface.NewFlatButton();
+        Btn.Size.Set(44, AbilityIconSize);
+        Btn.Alignment.Center();
+        Btn.Border.Set(1);
+        Btn.Corner.Set(2);
+        Btn.Padding.Set(2, 1);
+        AttachHover(Btn, OuterBg, OuterBorder, AghHeaderBgColour, GoldBrightColour);
+        Btn.Tooltip.Content = BuildAghanimCombinedTooltip(Character, Spec);
+        Btn.Content = SlotStack;
+        Btn.SingleTapEvent += () => { };
+        Column.AddPanel(Btn);
+
+        // 底部两颗状态指示点（左：神杖，右：魔晶）
+        var Dots = Surface.NewHorizontalStack();
+        Dots.Alignment.TopCenter();
+        Dots.Margin.Set(0, 5, 0, 0);
+
+        var ScepterDot = Surface.NewFrame();
+        ScepterDot.Size.Set(14, 5);
+        ScepterDot.Background.Colour = HasScepter ? (IsBlessing ? PipFilledColour : AghBoxActiveBorderColour) : PipEmptyColour;
+        ScepterDot.Border.Set(1);
+        ScepterDot.Border.Colour = Inv.Colour.FromArgb(255, 0, 0, 0);
+        Dots.AddPanel(ScepterDot);
+
+        var ShardDot = Surface.NewFrame();
+        ShardDot.Size.Set(14, 5);
+        ShardDot.Margin.Set(4, 0, 0, 0);
+        ShardDot.Background.Colour = HasShard ? AghBoxActiveBorderColour : PipEmptyColour;
+        ShardDot.Border.Set(1);
+        ShardDot.Border.Colour = Inv.Colour.FromArgb(255, 0, 0, 0);
+        Dots.AddPanel(ShardDot);
+
+        Column.AddPanel(Dots);
+        return Column;
       }
 
-      private Inv.Panel BuildAghanimTile(Character Character, AghanimUpgradeSpec Upgrade, bool IsScepter)
+      private Inv.Panel BuildAghanimMiniSlot(Glyph Glyph, bool Active, Inv.Colour BorderColour)
       {
-        bool Active = IsScepter ? AghanimService.HasScepter(Character) : AghanimService.HasShard(Character);
-        bool IsBlessing = IsScepter && AghanimService.HasScepterBlessing(Character);
-        bool IsEquipped = IsScepter && AghanimService.HasEquippedScepter(Character);
+        var Frame = Surface.NewFrame();
+        Frame.Size.Set(38, 21);
+        Frame.Background.Colour = IconBgColour;
+        Frame.Border.Set(1);
+        Frame.Border.Colour = BorderColour;
 
-        string HeaderName = IsScepter
-          ? DotaLocalization.T("aghanim.help.scepter.title")
-          : DotaLocalization.T("aghanim.help.shard.title");
-
-        string StateTag = IsScepter
-          ? (IsBlessing && IsEquipped ? DotaLocalization.T("aghanim.badge.blessing")
-            : IsBlessing ? DotaLocalization.T("aghanim.badge.blessing")
-            : IsEquipped ? DotaLocalization.T("aghanim.badge.equipped")
-            : DotaLocalization.T("aghanim.state.inactive"))
-          : (Active ? DotaLocalization.T("aghanim.badge.absorbed") : DotaLocalization.T("aghanim.state.inactive"));
-
-        Glyph Icon = IsScepter
-          ? (IsBlessing && !IsEquipped ? (AghanimService.BlessingGlyph ?? AghanimService.ScepterGlyph) : AghanimService.ScepterGlyph)
-          : AghanimService.ShardGlyph;
-
-        var Bg = Active ? AghanimActiveBgColour : TileDimBgColour;
-        var HoverBg = Active ? AghanimActiveHoverBgColour : TileHoverBgColour;
-        var Border = Active ? (IsBlessing ? GoldBorderColour : AghanimActiveBorderColour) : TileBorderColour;
-        var HoverBorder = Active ? GoldBrightColour : TileHoverBorderColour;
-
-        var Row = Surface.NewHorizontalStack();
-        Row.Alignment.CenterLeft();
-
-        var IconOverlay = Surface.NewOverlay();
-        IconOverlay.Size.Set(34, 34);
-        IconOverlay.Margin.Set(0, 0, 8, 0);
-        var Img = Icon != null ? GetGlyphImage(Icon) : null;
+        var Overlay = Surface.NewOverlay();
+        var Img = Glyph != null ? GetGlyphImage(Glyph) : null;
         if (Img != null)
         {
           var Graphic = Surface.NewGraphic();
           Graphic.Image = Img;
-          Graphic.Size.Set(32, 32);
+          Graphic.Size.Set(20, 20);
           Graphic.Alignment.Center();
-          IconOverlay.AddPanel(Graphic);
+          Overlay.AddPanel(Graphic);
         }
+
         if (!Active)
         {
           var Shade = Surface.NewFrame();
           Shade.Alignment.Stretch();
-          Shade.Background.Colour = UnlearnedShadeColour;
-          IconOverlay.AddPanel(Shade);
+          Shade.Background.Colour = Inv.Colour.FromArgb(165, 8, 10, 14);
+          Overlay.AddPanel(Shade);
         }
-        Row.AddPanel(IconOverlay);
 
-        var TextStack = Surface.NewVerticalStack();
-        TextStack.Alignment.CenterLeft();
-
-        var TitleLbl = CreateLabel(Active ? AghanimTextColour : TextSecondaryColour, FontSize: 13);
-        TitleLbl.Text = HeaderName;
-        TextStack.AddPanel(TitleLbl);
-
-        var StatusLbl = CreateLabel(Active ? (IsBlessing ? GoldBrightColour : UpgradeGreenColour) : TextMutedColour, FontSize: 11);
-        StatusLbl.Text = StateTag;
-        TextStack.AddPanel(StatusLbl);
-
-        Row.AddPanel(TextStack);
-
-        var Btn = Surface.NewFlatButton();
-        Btn.Alignment.Stretch();
-        Btn.Size.SetMinimumHeight(46);
-        Btn.Border.Set(1);
-        Btn.Corner.Set(2);
-        Btn.Padding.Set(8, 5);
-        AttachHover(Btn, Bg, Border, HoverBg, HoverBorder);
-        Btn.Tooltip.Content = BuildAghanimTooltip(Character, Upgrade, IsScepter, Active, IsBlessing, IsEquipped);
-        Btn.Content = Row;
-        Btn.SingleTapEvent += () => { };
-        return Btn;
+        Frame.Content = Overlay;
+        return Frame;
       }
 
-      private Inv.Panel BuildAghanimTooltip(
+      /// <summary>
+      /// DOTA2 7.42 原版阿哈利姆合并悬浮窗：上半独立黑框「阿哈利姆神杖」卡片 + 8px 间距 + 下半独立黑框「阿哈利姆魔晶」卡片。
+      /// </summary>
+      private Inv.Panel BuildAghanimCombinedTooltip(Character Character, HeroAghanimSpec Spec)
+      {
+        var Root = Surface.NewVerticalStack();
+        Root.Size.SetWidth(TooltipWidth);
+
+        if (Spec.Scepter != null)
+        {
+          bool Active = AghanimService.HasScepter(Character);
+          bool IsBlessing = AghanimService.HasScepterBlessing(Character);
+          bool IsEquipped = AghanimService.HasEquippedScepter(Character);
+          Root.AddPanel(BuildAghanimSingleCard(Character, Spec.Scepter, IsScepter: true, Active, IsBlessing, IsEquipped));
+        }
+
+        if (Spec.Scepter != null && Spec.Shard != null)
+        {
+          var Spacer = Surface.NewFrame();
+          Spacer.Size.SetHeight(8);
+          Root.AddPanel(Spacer);
+        }
+
+        if (Spec.Shard != null)
+        {
+          bool Active = AghanimService.HasShard(Character);
+          Root.AddPanel(BuildAghanimSingleCard(Character, Spec.Shard, IsScepter: false, Active, IsBlessing: false, IsEquipped: false));
+        }
+
+        return Root;
+      }
+
+      private Inv.Panel BuildAghanimSingleCard(
         Character Character,
         AghanimUpgradeSpec Upgrade,
         bool IsScepter,
@@ -1311,18 +1435,117 @@ namespace Pathos.DotaHeroes.Framework.Talents
         bool IsBlessing,
         bool IsEquipped)
       {
-        var Card = NewTooltipCard(out var Body);
+        var Card = Surface.NewFrame();
+        Card.Size.SetWidth(TooltipWidth);
+        Card.Background.Colour = TooltipBgColour;
+        Card.Border.Set(1);
+        Card.Border.Colour = Active ? (IsBlessing ? GoldBorderColour : AghBoxActiveBorderColour) : TooltipBorderColour;
 
-        string Subtitle = IsScepter
+        var Body = Surface.NewVerticalStack();
+        Card.Content = Body;
+
+        // 1. 顶部阿哈利姆深蓝标题栏（图标 + 阿哈利姆神杖/魔晶 + 状态徽章）
+        var Header = Surface.NewFrame();
+        Header.Background.Colour = Active ? AghHeaderActiveBgColour : AghHeaderBgColour;
+        Header.Padding.Set(10, 7);
+
+        var HeaderDock = Surface.NewHorizontalDock();
+        var HeaderLeft = Surface.NewHorizontalStack();
+        HeaderLeft.Alignment.CenterLeft();
+
+        Glyph ItemGlyph = IsScepter
+          ? (IsBlessing && !IsEquipped ? (AghanimService.BlessingGlyph ?? AghanimService.ScepterGlyph) : AghanimService.ScepterGlyph)
+          : AghanimService.ShardGlyph;
+        var ItemImg = ItemGlyph != null ? GetGlyphImage(ItemGlyph) : null;
+        if (ItemImg != null)
+        {
+          var IconWrap = Surface.NewFrame();
+          IconWrap.Size.Set(24, 24);
+          IconWrap.Margin.Set(0, 0, 8, 0);
+          IconWrap.Background.Colour = IconBgColour;
+          IconWrap.Border.Set(1);
+          IconWrap.Border.Colour = Active ? AghBoxActiveBorderColour : AghBoxBorderColour;
+          var Graphic = Surface.NewGraphic();
+          Graphic.Image = ItemImg;
+          Graphic.Size.Set(22, 22);
+          Graphic.Alignment.Center();
+          IconWrap.Content = Graphic;
+          HeaderLeft.AddPanel(IconWrap);
+        }
+
+        var HeaderTitle = CreateLabel(Active ? AghanimTextColour : Inv.Colour.FromArgb(255, 134, 186, 238), FontSize: 15);
+        HeaderTitle.Text = IsScepter
           ? DotaLocalization.T("aghanim.help.scepter.title")
           : DotaLocalization.T("aghanim.help.shard.title");
-        Body.AddPanel(BuildTooltipTitle(Upgrade.Title, Subtitle));
+        HeaderTitle.Alignment.CenterLeft();
+        HeaderLeft.AddPanel(HeaderTitle);
+        HeaderDock.AddClient(HeaderLeft);
 
+        string BadgeText = IsScepter
+          ? (IsBlessing ? DotaLocalization.T("aghanim.badge.blessing")
+            : IsEquipped ? DotaLocalization.T("aghanim.badge.equipped")
+            : DotaLocalization.T("aghanim.state.inactive"))
+          : (Active ? DotaLocalization.T("aghanim.badge.absorbed") : DotaLocalization.T("aghanim.state.inactive"));
+
+        var StatePill = BuildBadgePill(
+          BadgeText,
+          Active ? (IsBlessing ? GoldBgColour : Inv.Colour.FromArgb(255, 18, 52, 86)) : TileDimBgColour,
+          Active ? (IsBlessing ? GoldBrightColour : UpgradeGreenColour) : TextMutedColour);
+        StatePill.Alignment.CenterRight();
+        HeaderDock.AddFooter(StatePill);
+
+        Header.Content = HeaderDock;
+        Body.AddPanel(Header);
+
+        // 标题底细线
+        Body.AddPanel(BuildThinRule(Active ? AghBoxActiveBorderColour : TooltipRuleColour));
+
+        // 2. 技能抬头行：受影响技能图标 + 技能名 +「升级」灰蓝标签（复刻 DOTA2 图 3）
+        var SkillRow = Surface.NewHorizontalStack();
+        SkillRow.Margin.Set(10, 9, 10, 0);
+
+        var AbilityGlyph = Upgrade.IconGlyph ?? ItemGlyph;
+        var AbilityImg = AbilityGlyph != null ? GetGlyphImage(AbilityGlyph) : null;
+        if (AbilityImg != null)
+        {
+          var AbilityBox = Surface.NewFrame();
+          AbilityBox.Size.Set(38, 38);
+          AbilityBox.Margin.Set(0, 0, 10, 0);
+          AbilityBox.Background.Colour = IconBgColour;
+          AbilityBox.Border.Set(1);
+          AbilityBox.Border.Colour = IconBorderColour;
+          AbilityBox.Alignment.TopLeft();
+          var Graphic = Surface.NewGraphic();
+          Graphic.Image = AbilityImg;
+          Graphic.Size.Set(36, 36);
+          Graphic.Alignment.Center();
+          AbilityBox.Content = Graphic;
+          SkillRow.AddPanel(AbilityBox);
+        }
+
+        var SkillTitleStack = Surface.NewVerticalStack();
+        SkillTitleStack.Alignment.CenterLeft();
+
+        var SkillName = CreateLabel(TextPrimaryColour, FontSize: 15);
+        SkillName.Text = Upgrade.Title;
+        SkillName.LineWrapping = true;
+        SkillTitleStack.AddPanel(SkillName);
+
+        var UpgradePill = BuildBadgePill(
+          DotaLocalization.T("ui.aghanim.upgrade_badge"),
+          UpgradeBadgeBgColour,
+          UpgradeBadgeTextColour);
+        UpgradePill.Alignment.TopLeft();
+        UpgradePill.Margin.Set(0, 3, 0, 0);
+        SkillTitleStack.AddPanel(UpgradePill);
+
+        SkillRow.AddPanel(SkillTitleStack);
+        Body.AddPanel(SkillRow);
+
+        // 3. 升级正文与多色详细数值
         if (!string.IsNullOrWhiteSpace(Upgrade.Summary))
         {
-          var Summary = CreateLabel(AghanimTextColour, FontSize: 13);
-          Summary.Text = Upgrade.Summary;
-          Summary.LineWrapping = true;
+          var Summary = CreateRichBlock(Upgrade.Summary, TextPrimaryColour, FontSize: 13);
           Summary.Margin.Set(10, 8, 10, 0);
           Body.AddPanel(Summary);
         }
@@ -1336,33 +1559,31 @@ namespace Pathos.DotaHeroes.Framework.Talents
           {
             if (string.IsNullOrWhiteSpace(B))
               continue;
-            var Lbl = CreateLabel(TextSecondaryColour, FontSize: 12);
-            Lbl.Text = $"· {StripHelpColorTags(B)}";
-            Lbl.LineWrapping = true;
-            Lbl.Margin.Set(0, 0, 0, 3);
-            BulletStack.AddPanel(Lbl);
+            var Line = CreateRichBlock($"· {B}", TextSecondaryColour, FontSize: 12);
+            Line.Margin.Set(0, 0, 0, 3);
+            BulletStack.AddPanel(Line);
           }
           Body.AddPanel(BulletStack);
         }
 
+        // 4. 底部状态/属性/获取方式
         string FooterText;
         Inv.Colour FooterColour;
         if (IsScepter)
         {
-          if (IsBlessing && IsEquipped)
+          if (IsEquipped)
           {
-            FooterText = DotaLocalization.T("aghanim.state.both");
-            FooterColour = GoldBrightColour;
+            FooterText = DotaLocalization.Format(
+              "aghanim.help.val_scepter_stats",
+              $"+{AghanimService.ScepterStatBonus}",
+              $"+{AghanimService.ScepterHealthBonus}",
+              $"+{AghanimService.ScepterManaBonus}");
+            FooterColour = IsBlessing ? GoldBrightColour : UpgradeGreenColour;
           }
           else if (IsBlessing)
           {
             FooterText = DotaLocalization.T("aghanim.state.blessing");
             FooterColour = GoldBrightColour;
-          }
-          else if (IsEquipped)
-          {
-            FooterText = DotaLocalization.T("aghanim.state.equipped");
-            FooterColour = UpgradeGreenColour;
           }
           else
           {
@@ -1382,32 +1603,92 @@ namespace Pathos.DotaHeroes.Framework.Talents
         return Card;
       }
 
-      private static string StripHelpColorTags(string Text)
+      /// <summary>
+      /// 在技能/先天卡片内部嵌入的 DOTA2 风格「阿哈利姆神杖 / 魔晶」升级区块（复刻图 1 与图 4）。
+      /// </summary>
+      private Inv.Panel BuildEmbeddedAghanimSection(Character Character, AghanimUpgradeSpec Upgrade, bool IsScepter)
       {
-        if (string.IsNullOrEmpty(Text) || Text.IndexOf('\u27E6') < 0)
-          return Text;
+        bool Active = IsScepter ? AghanimService.HasScepter(Character) : AghanimService.HasShard(Character);
+        bool IsBlessing = IsScepter && AghanimService.HasScepterBlessing(Character);
+        bool IsEquipped = IsScepter && AghanimService.HasEquippedScepter(Character);
 
-        var Sb = new System.Text.StringBuilder(Text.Length);
-        int i = 0;
-        while (i < Text.Length)
+        var Box = Surface.NewFrame();
+        Box.Margin.Set(10, 8, 10, 0);
+        Box.Background.Colour = AghBoxBgColour;
+        Box.Border.Set(1);
+        Box.Border.Colour = Active ? AghBoxActiveBorderColour : AghBoxBorderColour;
+
+        var BoxStack = Surface.NewVerticalStack();
+        Box.Content = BoxStack;
+
+        // 嵌条标题栏：小图标 + 阿哈利姆神杖/魔晶 + 激活状态
+        var Header = Surface.NewFrame();
+        Header.Background.Colour = Active ? AghHeaderActiveBgColour : AghHeaderBgColour;
+        Header.Padding.Set(8, 5);
+
+        var HeaderDock = Surface.NewHorizontalDock();
+        var Left = Surface.NewHorizontalStack();
+        Left.Alignment.CenterLeft();
+
+        Glyph ItemGlyph = IsScepter
+          ? (IsBlessing && !IsEquipped ? (AghanimService.BlessingGlyph ?? AghanimService.ScepterGlyph) : AghanimService.ScepterGlyph)
+          : AghanimService.ShardGlyph;
+        var ItemImg = ItemGlyph != null ? GetGlyphImage(ItemGlyph) : null;
+        if (ItemImg != null)
         {
-          if (Text[i] == '\u27E6')
-          {
-            int Colon = Text.IndexOf(':', i + 1);
-            int Close = Text.IndexOf('\u27E7', i + 1);
-            if (Colon > i && Close > Colon)
-            {
-              Sb.Append(Text, Colon + 1, Close - Colon - 1);
-              i = Close + 1;
-              continue;
-            }
-          }
-          Sb.Append(Text[i++]);
+          var Graphic = Surface.NewGraphic();
+          Graphic.Image = ItemImg;
+          Graphic.Size.Set(18, 18);
+          Graphic.Margin.Set(0, 0, 6, 0);
+          Graphic.Alignment.CenterLeft();
+          Left.AddPanel(Graphic);
         }
-        return Sb.ToString();
+
+        var TitleLbl = CreateLabel(Active ? AghanimTextColour : Inv.Colour.FromArgb(255, 134, 186, 238), FontSize: 13);
+        TitleLbl.Text = IsScepter
+          ? DotaLocalization.T("aghanim.help.scepter.title")
+          : DotaLocalization.T("aghanim.help.shard.title");
+        Left.AddPanel(TitleLbl);
+        HeaderDock.AddClient(Left);
+
+        var TagLbl = CreateLabel(Active ? UpgradeGreenColour : TextMutedColour, FontSize: 11);
+        TagLbl.Text = Active
+          ? DotaLocalization.T("aghanim.help.tag_active")
+          : DotaLocalization.T("aghanim.help.tag_inactive");
+        TagLbl.Alignment.CenterRight();
+        HeaderDock.AddFooter(TagLbl);
+
+        Header.Content = HeaderDock;
+        BoxStack.AddPanel(Header);
+
+        // 嵌条正文
+        var ContentStack = Surface.NewVerticalStack();
+        ContentStack.Padding.Set(8, 6);
+
+        if (!string.IsNullOrWhiteSpace(Upgrade.Summary))
+        {
+          var Summary = CreateRichBlock(Upgrade.Summary, TextPrimaryColour, FontSize: 12);
+          ContentStack.AddPanel(Summary);
+        }
+
+        var Bullets = Upgrade.BuildDetailBullets?.Invoke(Character);
+        if (Bullets != null && Bullets.Count > 0)
+        {
+          foreach (var B in Bullets)
+          {
+            if (string.IsNullOrWhiteSpace(B))
+              continue;
+            var Line = CreateRichBlock($"· {B}", TextSecondaryColour, FontSize: 11);
+            Line.Margin.Set(0, 3, 0, 0);
+            ContentStack.AddPanel(Line);
+          }
+        }
+
+        BoxStack.AddPanel(ContentStack);
+        return Box;
       }
 
-      // ───────────────────────── 悬停技能卡片（DOTA2 风格） ─────────────────────────
+      // ───────────────────────── 悬停技能卡片（DOTA2 7.42 风格） ─────────────────────────
 
       private Inv.Frame NewTooltipCard(out Inv.Stack Body)
       {
@@ -1422,27 +1703,75 @@ namespace Pathos.DotaHeroes.Framework.Talents
         return Card;
       }
 
-      private Inv.Panel BuildTooltipTitle(string Title, string Subtitle)
+      private Inv.Frame BuildThinRule(Inv.Colour Colour = null)
+      {
+        var Rule = Surface.NewFrame();
+        Rule.Size.SetHeight(1);
+        Rule.Background.Colour = Colour ?? TooltipRuleColour;
+        return Rule;
+      }
+
+      private Inv.Frame BuildBadgePill(string Text, Inv.Colour Bg, Inv.Colour Fg)
+      {
+        var Pill = Surface.NewFrame();
+        Pill.Background.Colour = Bg;
+        Pill.Corner.Set(2);
+        Pill.Padding.Set(6, 1);
+        var Lbl = CreateLabel(Fg, FontSize: 11);
+        Lbl.Text = Text;
+        Pill.Content = Lbl;
+        return Pill;
+      }
+
+      private Inv.Panel BuildTooltipTitle(string Title, string RightText)
       {
         var Strip = Surface.NewFrame();
-        Strip.Background.Colour = HeaderStripColour;
-        Strip.Padding.Set(10, 6);
+        Strip.Background.Colour = TooltipHeaderBgColour;
+        Strip.Padding.Set(10, 7);
 
-        var Stack = Surface.NewVerticalStack();
+        var Dock = Surface.NewHorizontalDock();
         var TitleLabel = CreateLabel(TextPrimaryColour, FontSize: 16);
         TitleLabel.Text = Title;
         TitleLabel.LineWrapping = true;
-        Stack.AddPanel(TitleLabel);
+        TitleLabel.Alignment.CenterLeft();
+        Dock.AddClient(TitleLabel);
 
-        if (!string.IsNullOrEmpty(Subtitle))
+        if (!string.IsNullOrEmpty(RightText))
         {
-          var Sub = CreateLabel(GoldTextColour, FontSize: 12);
-          Sub.Text = Subtitle;
-          Stack.AddPanel(Sub);
+          var Right = CreateLabel(TextSecondaryColour, FontSize: 12);
+          Right.Text = RightText;
+          Right.Alignment.CenterRight();
+          Right.Margin.Set(8, 0, 0, 0);
+          Dock.AddFooter(Right);
         }
 
-        Strip.Content = Stack;
+        Strip.Content = Dock;
         return Strip;
+      }
+
+      private Inv.Panel BuildMechanicsBox(IReadOnlyList<string> Notes)
+      {
+        var Box = Surface.NewFrame();
+        Box.Margin.Set(10, 8, 10, 0);
+        Box.Background.Colour = TooltipMechBoxBgColour;
+        Box.Border.Set(1);
+        Box.Border.Colour = TooltipMechBoxBorderColour;
+        Box.Padding.Set(9, 7);
+
+        var Stack = Surface.NewVerticalStack();
+        for (int i = 0; i < Notes.Count; i++)
+        {
+          string Note = Notes[i];
+          if (string.IsNullOrWhiteSpace(Note))
+            continue;
+          var Line = CreateRichBlock(Note, TextSecondaryColour, FontSize: 12);
+          if (i > 0)
+            Line.Margin.Set(0, 4, 0, 0);
+          Stack.AddPanel(Line);
+        }
+
+        Box.Content = Stack;
+        return Box;
       }
 
       private Inv.Panel BuildTooltipFooter(string Text, Inv.Colour Colour)
@@ -1450,59 +1779,218 @@ namespace Pathos.DotaHeroes.Framework.Talents
         var Host = Surface.NewVerticalStack();
         Host.Margin.Set(0, 8, 0, 0);
 
-        var Rule = Surface.NewFrame();
-        Rule.Size.SetHeight(1);
-        Rule.Background.Colour = SectionLineColour;
-        Host.AddPanel(Rule);
+        Host.AddPanel(BuildThinRule());
 
         var Label = CreateLabel(Colour, FontSize: 12);
         Label.Text = Text;
         Label.LineWrapping = true;
-        Label.Margin.Set(10, 5, 10, 6);
+        Label.Margin.Set(10, 6, 10, 7);
         Host.AddPanel(Label);
         return Host;
       }
 
+      /// <summary>
+      /// DOTA2 7.42 原版先天技能悬浮卡片（复刻图 1）：图标 + 名称 +「先天技能」标签 + 描述 + 魔晶/神杖嵌条 + 实时数值 + 机制盒。
+      /// </summary>
+      private Inv.Panel BuildInnateTooltip(Character Character, DotaPassiveHelpSpec Spec)
+      {
+        var Card = NewTooltipCard(out var Body);
+        var Engine = GetEngine(StagePanel);
+
+        // 1. 顶栏：左侧图标 + 名称 +「先天技能」灰褐徽章
+        var Header = Surface.NewFrame();
+        Header.Background.Colour = TooltipHeaderBgColour;
+        Header.Padding.Set(10, 8);
+
+        var Row = Surface.NewHorizontalStack();
+        var Img = Spec.IconGlyph != null ? GetGlyphImage(Spec.IconGlyph) : null;
+        if (Img != null)
+        {
+          var IconBox = Surface.NewFrame();
+          IconBox.Size.Set(38, 38);
+          IconBox.Margin.Set(0, 0, 10, 0);
+          IconBox.Background.Colour = IconBgColour;
+          IconBox.Border.Set(1);
+          IconBox.Border.Colour = InnateBorderColour;
+          var Graphic = Surface.NewGraphic();
+          Graphic.Image = Img;
+          Graphic.Size.Set(36, 36);
+          Graphic.Alignment.Center();
+          IconBox.Content = Graphic;
+          Row.AddPanel(IconBox);
+        }
+
+        var TitleStack = Surface.NewVerticalStack();
+        TitleStack.Alignment.CenterLeft();
+        var TitleLbl = CreateLabel(TextPrimaryColour, FontSize: 16);
+        TitleLbl.Text = Spec.TitleResolver?.Invoke() ?? Spec.Id;
+        TitleStack.AddPanel(TitleLbl);
+
+        var InnatePill = BuildBadgePill(
+          DotaLocalization.T("ui.skill.innate_badge"),
+          InnateBadgeBgColour,
+          InnateBadgeTextColour);
+        InnatePill.Alignment.TopLeft();
+        InnatePill.Margin.Set(0, 3, 0, 0);
+        TitleStack.AddPanel(InnatePill);
+
+        Row.AddPanel(TitleStack);
+        Header.Content = Row;
+        Body.AddPanel(Header);
+        Body.AddPanel(BuildThinRule());
+
+        // 2. 描述正文
+        string Desc = Spec.DescriptionResolver?.Invoke();
+        if (!string.IsNullOrWhiteSpace(Desc))
+        {
+          var DescBlock = CreateRichBlock(Desc, TextPrimaryColour, FontSize: 13);
+          DescBlock.Margin.Set(10, 8, 10, 0);
+          Body.AddPanel(DescBlock);
+        }
+
+        // 3. 若关联神杖/魔晶升级，直接内嵌（复刻图 1）
+        var (ScepterSpec, ShardSpec) = AghanimRegistry.FindByPassive(Spec.Id);
+        if (ScepterSpec != null)
+          Body.AddPanel(BuildEmbeddedAghanimSection(Character, ScepterSpec, IsScepter: true));
+        if (ShardSpec != null)
+          Body.AddPanel(BuildEmbeddedAghanimSection(Character, ShardSpec, IsScepter: false));
+
+        var HelpCtx = new DotaPassiveHelpContext { Character = Character, Engine = Engine };
+
+        // 4. 实时数值行（紧凑单行 Key: Value，多色）
+        var LiveRows = Spec.BuildLiveStats?.Invoke(HelpCtx);
+        if (LiveRows != null && LiveRows.Count > 0)
+        {
+          var StatStack = Surface.NewVerticalStack();
+          StatStack.Margin.Set(10, 8, 10, 0);
+          foreach (var (Key, Value) in LiveRows)
+          {
+            if (string.IsNullOrEmpty(Key) || string.IsNullOrEmpty(Value))
+              continue;
+            var Line = CreateKeyValueRichBlock(Key, Value, FontSize: 12);
+            Line.Margin.Set(0, 0, 0, 3);
+            StatStack.AddPanel(Line);
+          }
+          Body.AddPanel(StatStack);
+        }
+
+        // 5. 机制说明暗盒
+        var Notes = Spec.BuildMechanicsNotes?.Invoke(HelpCtx);
+        if (Notes != null && Notes.Count > 0)
+          Body.AddPanel(BuildMechanicsBox(Notes));
+
+        var BottomPad = Surface.NewFrame();
+        BottomPad.Size.SetHeight(9);
+        Body.AddPanel(BottomPad);
+        return Card;
+      }
+
+      /// <summary>
+      /// DOTA2 7.42 原版主动/被动技能悬浮卡片（复刻图 2 & 图 4）。
+      /// </summary>
       private Inv.Panel BuildSkillTooltip(Character Character, DotaSkillSlot Slot, int CurrentLv, DotaSkillUpgradeState State, int RequiredHeroLv)
       {
         var Card = NewTooltipCard(out var Body);
+        var Engine = GetEngine(StagePanel);
 
+        // 1. 顶栏：技能名 + 右上角「等级 X」
+        Body.AddPanel(BuildTooltipTitle(
+          Slot.Title,
+          DotaLocalization.Format("ui.skill.level_short", CurrentLv)));
+        Body.AddPanel(BuildThinRule());
+
+        // 2. 元信息区：技能类型（+ 星级）
+        bool IsUlt = Slot.Kind == DotaSkillSlotKind.Active && Slot.MaxLevel <= 3;
         string KindText = Slot.Kind switch
         {
+          DotaSkillSlotKind.Active when IsUlt => DotaLocalization.T("ui.skill.kind.ultimate"),
           DotaSkillSlotKind.Active => DotaLocalization.T("ui.skill.kind.active"),
           DotaSkillSlotKind.Passive => DotaLocalization.T("ui.skill.kind.passive"),
           _ => DotaLocalization.T("ui.skill.kind.attribute")
         };
-        Body.AddPanel(BuildTooltipTitle(
-          $"[{Slot.Hotkey}] {Slot.Title}",
-          $"{KindText} · {DescribeSlotLevel(Character, Slot, CurrentLv)}"));
 
-        // 第一段：技能本身做什么（与等级无关）；第二段：当前等级的一句话数值。
-        // 未学会时 DescribeLevel(0) 只是「学习 X：……」的简介，已有完整描述就不再重复。
+        var MetaBlock = Surface.NewBlock();
+        MetaBlock.LineWrapping = true;
+        MetaBlock.Margin.Set(10, 7, 10, 0);
+        AddBlockSpan(MetaBlock, DotaLocalization.T("ui.skill.type_label"), StatDimColour, 12);
+        AddBlockSpan(MetaBlock, KindText, TextSecondaryColour, 12);
+        if (Slot.Kind == DotaSkillSlotKind.Active && CurrentLv > 0)
+        {
+          string Stars = HeroSkillService.GetActiveStarsBadge(Character, Slot);
+          if (!string.IsNullOrEmpty(Stars))
+            AddBlockSpan(MetaBlock, $"  {Stars}", GoldBrightColour, 12);
+        }
+        Body.AddPanel(MetaBlock);
+
+        var MetaRule = BuildThinRule();
+        MetaRule.Margin.Set(10, 6, 10, 0);
+        Body.AddPanel(MetaRule);
+
+        // 3. 主描述区
         string SkillText = Slot.Description;
-        string LevelText = Slot.DescribeLevel?.Invoke(CurrentLv);
-        if (CurrentLv <= 0 && !string.IsNullOrWhiteSpace(SkillText))
-          LevelText = null;
+        if (string.IsNullOrWhiteSpace(SkillText))
+          SkillText = Slot.DescribeLevel?.Invoke(CurrentLv);
 
         if (!string.IsNullOrWhiteSpace(SkillText))
         {
-          var Desc = CreateLabel(TextSecondaryColour, FontSize: 13);
-          Desc.Text = SkillText;
-          Desc.LineWrapping = true;
+          var Desc = CreateRichBlock(SkillText, TextPrimaryColour, FontSize: 13);
           Desc.Margin.Set(10, 8, 10, 0);
           Body.AddPanel(Desc);
         }
 
-        if (!string.IsNullOrWhiteSpace(LevelText))
+        // 4. 自动查找机制说明暗盒（来自 DotaSpellHelpSpec 或 DotaPassiveHelpSpec，复刻图 2/4 中间深蓝灰盒）
+        IReadOnlyList<string> MechNotes = null;
+        AghanimUpgradeSpec ScepterSpec = null;
+        AghanimUpgradeSpec ShardSpec = null;
+
+        if (Slot.Kind == DotaSkillSlotKind.Active && Slot.Spells != null && Slot.Spells.Count > 0)
         {
-          var Level = CreateLabel(string.IsNullOrWhiteSpace(SkillText) ? TextSecondaryColour : GoldBrightColour, FontSize: 13);
-          Level.Text = LevelText;
-          Level.LineWrapping = true;
-          Level.Margin.Set(10, 6, 10, 0);
-          Body.AddPanel(Level);
+          foreach (var Sp in Slot.Spells)
+          {
+            if (Sp == null || string.IsNullOrWhiteSpace(Sp.Name))
+              continue;
+
+            if (MechNotes == null && DotaSpellHelpBridge.TryGetSpellSpec(Sp.Name, out var SpellSpec) && SpellSpec.BuildMechanicsNotes != null)
+            {
+              MechNotes = SpellSpec.BuildMechanicsNotes(new DotaSpellHelpContext
+              {
+                Character = Character,
+                Spell = Sp,
+                Engine = Engine
+              });
+            }
+
+            var (Sc, Sh) = AghanimRegistry.FindBySpell(Sp.Name);
+            ScepterSpec ??= Sc;
+            ShardSpec ??= Sh;
+          }
+        }
+        else if (Slot.Kind == DotaSkillSlotKind.Passive && !string.IsNullOrWhiteSpace(Slot.PassiveHelpId))
+        {
+          if (DotaSpellHelpBridge.TryGetPassiveSpec(Slot.PassiveHelpId, out var PassiveSpec) && PassiveSpec.BuildMechanicsNotes != null)
+          {
+            MechNotes = PassiveSpec.BuildMechanicsNotes(new DotaPassiveHelpContext
+            {
+              Character = Character,
+              Engine = Engine
+            });
+          }
+
+          var (Sc, Sh) = AghanimRegistry.FindByPassive(Slot.PassiveHelpId);
+          ScepterSpec ??= Sc;
+          ShardSpec ??= Sh;
         }
 
-        // DOTA2 式逐级数值：100 / 150 / 200 / 250，当前等级金色高亮；可升级时下一级绿色高亮（即升级预览）
+        if (MechNotes != null && MechNotes.Count > 0)
+          Body.AddPanel(BuildMechanicsBox(MechNotes));
+
+        // 5. 内嵌阿哈利姆神杖 / 魔晶区块（复刻图 4）
+        if (ScepterSpec != null)
+          Body.AddPanel(BuildEmbeddedAghanimSection(Character, ScepterSpec, IsScepter: true));
+        if (ShardSpec != null)
+          Body.AddPanel(BuildEmbeddedAghanimSection(Character, ShardSpec, IsScepter: false));
+
+        // 6. DOTA2 式紧凑单行逐级数值：标签: 75 / 150 / 225 / 300（当前级高亮白/金，可升级下一级亮绿）
         bool CanUpgrade = State == DotaSkillUpgradeState.Available;
         if (Slot.Stats != null && Slot.Stats.Count > 0)
         {
@@ -1517,11 +2005,39 @@ namespace Pathos.DotaHeroes.Framework.Talents
           Body.AddPanel(StatStack);
         }
 
-        // 可升级时图标上方已有金色「+」，不再重复说明；仅在无法升级时说明原因（需等级 / 已满级 / 无点数）
+        // 7. 主动技能底部蓝色魔耗方块（复刻图 2 & 图 4）
+        if (Slot.Kind == DotaSkillSlotKind.Active && Slot.Spells != null && Slot.Spells.Count > 0)
+        {
+          var PrimarySpell = Slot.Spells[0];
+          if (PrimarySpell != null)
+          {
+            int ManaCost = PathosEngineBridge.GetSpellManaCost(Character, PrimarySpell, Skill: null);
+            var CostRow = Surface.NewHorizontalStack();
+            CostRow.Margin.Set(10, 7, 10, 0);
+            CostRow.Alignment.CenterLeft();
+
+            var ManaSq = Surface.NewFrame();
+            ManaSq.Size.Set(11, 11);
+            ManaSq.Corner.Set(2);
+            ManaSq.Background.Colour = ManaSquareColour;
+            ManaSq.Alignment.CenterLeft();
+            ManaSq.Margin.Set(0, 0, 6, 0);
+            CostRow.AddPanel(ManaSq);
+
+            var ManaLbl = CreateLabel(ManaTextColour, FontSize: 12);
+            ManaLbl.Text = ManaCost.ToString();
+            ManaLbl.Alignment.CenterLeft();
+            CostRow.AddPanel(ManaLbl);
+
+            Body.AddPanel(CostRow);
+          }
+        }
+
+        // 8. 底部状态提示（可升级时上方已有金色「+」，留白收尾；否则显示已满级或锁定原因）
         if (CanUpgrade)
         {
           var BottomPad = Surface.NewFrame();
-          BottomPad.Size.SetHeight(8);
+          BottomPad.Size.SetHeight(9);
           Body.AddPanel(BottomPad);
         }
         else
@@ -1530,6 +2046,7 @@ namespace Pathos.DotaHeroes.Framework.Talents
             DescribeUpgradeStatus(State, RequiredHeroLv),
             State == DotaSkillUpgradeState.Maxed ? GoldBrightColour : TextMutedColour));
         }
+
         return Card;
       }
 
@@ -1545,32 +2062,101 @@ namespace Pathos.DotaHeroes.Framework.Talents
         if (!Any)
           return null;
 
-        var Stack = Surface.NewVerticalStack();
-        Stack.Margin.Set(0, 0, 0, 4);
+        var Block = Surface.NewBlock();
+        Block.LineWrapping = true;
+        Block.Margin.Set(0, 0, 0, 3);
 
-        var Name = CreateLabel(TextMutedColour, FontSize: 12);
-        Name.Text = Stat.Label();
-        Stack.AddPanel(Name);
+        AddBlockSpan(Block, Stat.Label() + ": ", StatDimColour, 12);
 
-        var Row = Surface.NewHorizontalStack();
         for (int i = 0; i < MaxLevel; i++)
         {
           if (i > 0)
+            AddBlockSpan(Block, " / ", TextDisabledColour, 12);
+
+          var ValColour = i + 1 == CurrentLv ? StatActiveColour
+            : i + 1 == NextLv ? UpgradeGreenColour
+            : StatDimColour;
+          AddBlockSpan(Block, Values[i] ?? "—", ValColour, 12);
+        }
+
+        return Block;
+      }
+
+      private Inv.Block CreateKeyValueRichBlock(string Key, string RichValue, int FontSize)
+      {
+        var Block = Surface.NewBlock();
+        Block.LineWrapping = true;
+        AddBlockSpan(Block, Key + ": ", StatDimColour, FontSize);
+        AppendRichSpans(Block, RichValue, StatActiveColour, FontSize);
+        return Block;
+      }
+
+      private Inv.Block CreateRichBlock(string RichText, Inv.Colour DefaultColour, int FontSize)
+      {
+        var Block = Surface.NewBlock();
+        Block.LineWrapping = true;
+        AppendRichSpans(Block, RichText, DefaultColour, FontSize);
+        return Block;
+      }
+
+      private void AppendRichSpans(Inv.Block Block, string RichText, Inv.Colour DefaultColour, int FontSize)
+      {
+        if (string.IsNullOrEmpty(RichText))
+          return;
+
+        const char Open = '\u27E6';
+        const char Close = '\u27E7';
+
+        int Pos = 0;
+        int Len = RichText.Length;
+        while (Pos < Len)
+        {
+          int OpenIdx = RichText.IndexOf(Open, Pos);
+          if (OpenIdx < 0)
           {
-            var Sep = CreateLabel(TextDisabledColour, FontSize: 13);
-            Sep.Text = " / ";
-            Row.AddPanel(Sep);
+            AddBlockSpan(Block, RichText.Substring(Pos), DefaultColour, FontSize);
+            break;
           }
 
-          var ValColour = i + 1 == CurrentLv ? GoldBrightColour
-            : i + 1 == NextLv ? UpgradeGreenColour
-            : TextSecondaryColour;
-          var Val = CreateLabel(ValColour, FontSize: 13);
-          Val.Text = Values[i] ?? "—";
-          Row.AddPanel(Val);
+          if (OpenIdx > Pos)
+            AddBlockSpan(Block, RichText.Substring(Pos, OpenIdx - Pos), DefaultColour, FontSize);
+
+          int CloseIdx = RichText.IndexOf(Close, OpenIdx + 1);
+          if (CloseIdx < 0)
+          {
+            AddBlockSpan(Block, RichText.Substring(OpenIdx), DefaultColour, FontSize);
+            break;
+          }
+
+          int SepIdx = RichText.IndexOf('|', OpenIdx + 1);
+          if (SepIdx > OpenIdx && SepIdx < CloseIdx)
+          {
+            string Tag = RichText.Substring(OpenIdx + 1, SepIdx - OpenIdx - 1);
+            string Content = RichText.Substring(SepIdx + 1, CloseIdx - SepIdx - 1);
+            Inv.Colour SpanCol = DotaSpellHelpBridge.TryGetSemanticColour(Tag, out var Mapped) ? Mapped : DefaultColour;
+            if (!string.IsNullOrEmpty(Content))
+              AddBlockSpan(Block, Content, SpanCol, FontSize);
+          }
+          else
+          {
+            string Content = RichText.Substring(OpenIdx + 1, CloseIdx - OpenIdx - 1);
+            if (!string.IsNullOrEmpty(Content))
+              AddBlockSpan(Block, Content, DefaultColour, FontSize);
+          }
+
+          Pos = CloseIdx + 1;
         }
-        Stack.AddPanel(Row);
-        return Stack;
+      }
+
+      private void AddBlockSpan(Inv.Block Block, string Text, Inv.Colour Colour, int FontSize)
+      {
+        var Span = Block.AddRun(Text);
+        var StdFont = GetStandardFontName(StagePanel);
+        if (!string.IsNullOrEmpty(StdFont))
+          Span.Font.Name = StdFont;
+        Span.Font.Regular();
+        Span.Font.Size = FontSize;
+        Span.Font.Colour = Colour;
       }
 
       private static string DescribeUpgradeStatus(DotaSkillUpgradeState State, int RequiredHeroLv) => State switch

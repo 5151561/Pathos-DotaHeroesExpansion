@@ -339,6 +339,7 @@ namespace Pathos.DotaHeroes.Heroes
                 $"{GetBladeDanceCritMultByLevel(Lv):0.0#}×"),
           TitleResolver: () => DotaLocalization.T("jugg.skill.e.title"),
           DescriptionResolver: () => DotaLocalization.T("jugg.help.e.desc"),
+          PassiveHelpId: "juggernaut.blade_dance",
           Stats: new[]
           {
             DotaSkillStat.Of("ui.stat.crit_chance", Lv => Lv > 0 ? $"{GetBladeDanceCritChanceByLevel(Lv) * 100:0}%" : null)
@@ -364,7 +365,8 @@ namespace Pathos.DotaHeroes.Heroes
             DotaSkillStat.Of("ui.stat.bonus_slash_attack", Lv => Lv > 0 ? $"+{(Lv - 1) * 2}" : null)
           }),
         HeroDisplayNameResolver: () => DotaLocalization.T("jugg.hero_display"),
-        PrimaryAttribute: DotaPrimaryAttribute.Agility);
+        PrimaryAttribute: DotaPrimaryAttribute.Agility,
+        InnatePassiveId: "juggernaut.bladeform");
 
       HeroSkillRegistry.Register(Ctx, Build);
     }

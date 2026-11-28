@@ -521,6 +521,134 @@ namespace Pathos.DotaHeroes.Framework.Aghanim
           return Notes;
         }
       });
+
+      RegisterItemHelpSpecs();
+    }
+
+    private static void RegisterItemHelpSpecs()
+    {
+      // 1. 阿哈利姆神杖（4200g 实体武器）— 对齐 DOTA2 7.42 物品卡片结构
+      DotaSpellHelpBridge.RegisterItem(new DotaItemHelpSpec
+      {
+        ItemName = ScepterItemName,
+        BuildMetaRows = Ctx => new[]
+        {
+          (DotaLocalization.T("aghanim.item.key_ability"), DotaLocalization.T("aghanim.item.val_passive")),
+          (DotaLocalization.T("aghanim.item.key_affects"), DotaLocalization.T("aghanim.item.val_allied_heroes")),
+          (DotaLocalization.T("aghanim.item.key_price"), DotaHelpColor.Skill(DotaLocalization.Format("aghanim.item.val_price_weapon", 4200, "2d6")))
+        },
+        BuildStatLines = _ => new[]
+        {
+          DotaLocalization.Format("aghanim.item.stat_all", DotaHelpColor.Stat($"+{ScepterStatBonus}")),
+          DotaLocalization.Format("aghanim.item.stat_all_detail", DotaHelpColor.Stat($"+{ScepterStatBonus}")),
+          DotaLocalization.Format("aghanim.item.stat_hp", DotaHelpColor.Heal($"+{ScepterHealthBonus}")),
+          DotaLocalization.Format("aghanim.item.stat_mana", DotaHelpColor.Mana($"+{ScepterManaBonus}"))
+        },
+        PassiveHeaderResolver = () => DotaLocalization.T("aghanim.item.passive_header"),
+        PassiveHeaderColour = Colour.FromArgb(255, 42, 108, 196),
+        BuildPassiveLines = _ => new[]
+        {
+          DotaLocalization.T("aghanim.item.scepter_passive_1"),
+          DotaLocalization.T("aghanim.item.scepter_passive_2"),
+          DotaLocalization.T("aghanim.help.scepter.acquire")
+        },
+        BuildHeroUpgrade = Ctx => BuildItemHeroUpgradeView(Ctx.Character, IsScepter: true),
+        BuildAllHeroSummaries = _ => BuildAllHeroUpgradeSummaries(IsScepter: true),
+        LoreResolver = () => DotaLocalization.T("aghanim.item.scepter_lore")
+      });
+
+      // 2. 阿哈利姆福佑（1600g 融合卷轴，消耗神杖永久生效，对应 DOTA2 5800g）
+      DotaSpellHelpBridge.RegisterItem(new DotaItemHelpSpec
+      {
+        ItemName = BlessingItemName,
+        BuildMetaRows = Ctx => new[]
+        {
+          (DotaLocalization.T("aghanim.item.key_ability"), DotaLocalization.T("aghanim.item.val_passive")),
+          (DotaLocalization.T("aghanim.item.key_price"), DotaHelpColor.Skill(DotaLocalization.Format("aghanim.item.val_price_blessing", 1600, 5800)))
+        },
+        PassiveHeaderResolver = () => DotaLocalization.T("aghanim.item.passive_header"),
+        PassiveHeaderColour = Colour.FromArgb(255, 48, 118, 212),
+        BuildPassiveLines = _ => new[]
+        {
+          DotaLocalization.T("aghanim.item.blessing_passive_1"),
+          DotaLocalization.T("aghanim.item.blessing_passive_2")
+        },
+        BuildHeroUpgrade = Ctx => BuildItemHeroUpgradeView(Ctx.Character, IsScepter: true),
+        BuildAllHeroSummaries = _ => BuildAllHeroUpgradeSummaries(IsScepter: true),
+        LoreResolver = () => DotaLocalization.T("aghanim.item.scepter_lore")
+      });
+
+      // 3. 阿哈利姆魔晶（1400g 宝石，擦拭永久吸收）
+      DotaSpellHelpBridge.RegisterItem(new DotaItemHelpSpec
+      {
+        ItemName = ShardItemName,
+        BuildMetaRows = Ctx => new[]
+        {
+          (DotaLocalization.T("aghanim.item.key_ability"), DotaLocalization.T("aghanim.item.val_passive")),
+          (DotaLocalization.T("aghanim.item.key_price"), DotaHelpColor.Skill(DotaLocalization.Format("aghanim.item.val_price_shard", 1400)))
+        },
+        PassiveHeaderResolver = () => DotaLocalization.T("aghanim.item.passive_header"),
+        PassiveHeaderColour = Colour.FromArgb(255, 32, 138, 210),
+        BuildPassiveLines = _ => new[]
+        {
+          DotaLocalization.T("aghanim.item.shard_passive_1"),
+          DotaLocalization.T("aghanim.item.shard_passive_2"),
+          DotaLocalization.T("aghanim.help.shard.acquire")
+        },
+        BuildHeroUpgrade = Ctx => BuildItemHeroUpgradeView(Ctx.Character, IsScepter: false),
+        BuildAllHeroSummaries = _ => BuildAllHeroUpgradeSummaries(IsScepter: false),
+        LoreResolver = () => DotaLocalization.T("aghanim.item.shard_lore")
+      });
+    }
+
+    private static DotaItemHeroUpgradeView BuildItemHeroUpgradeView(Character Character, bool IsScepter)
+    {
+      if (Character == null || !AghanimRegistry.TryGetSpec(Character, out var Spec))
+        return null;
+
+      var Upgrade = IsScepter ? Spec.Scepter : Spec.Shard;
+      if (Upgrade == null)
+        return null;
+
+      bool Active = IsScepter ? HasScepter(Character) : HasShard(Character);
+      string StateTag = Active
+        ? DotaLocalization.T("aghanim.help.tag_active")
+        : DotaLocalization.T("ui.aghanim.upgrade_badge");
+
+      return new DotaItemHeroUpgradeView
+      {
+        Title = Upgrade.Title,
+        StateTag = StateTag,
+        Active = Active,
+        Summary = Upgrade.Summary,
+        Bullets = Upgrade.BuildDetailBullets?.Invoke(Character) ?? Array.Empty<string>()
+      };
+    }
+
+    private static IReadOnlyList<(string HeroName, string UpgradeSummary)> BuildAllHeroUpgradeSummaries(bool IsScepter)
+    {
+      var Result = new List<(string, string)>();
+      foreach (var Spec in AghanimRegistry.All)
+      {
+        var Upgrade = IsScepter ? Spec.Scepter : Spec.Shard;
+        if (Upgrade == null)
+          continue;
+
+        string HeroLabel = Spec.ClassName switch
+        {
+          "axe" => DotaLocalization.T("axe.hero_display"),
+          "juggernaut" => DotaLocalization.T("jugg.hero_display"),
+          "morphling" => DotaLocalization.T("morph.hero_display"),
+          "pudge" => DotaLocalization.T("pudge.hero_display"),
+          _ => Spec.ClassName
+        };
+
+        string Text = string.IsNullOrWhiteSpace(Upgrade.Summary)
+          ? Upgrade.Title
+          : $"{DotaHelpColor.Aghanim(Upgrade.Title)} — {Upgrade.Summary}";
+        Result.Add((HeroLabel, Text));
+      }
+      return Result;
     }
   }
 }

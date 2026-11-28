@@ -535,7 +535,8 @@ namespace Pathos.DotaHeroes.Heroes
             DotaSkillStat.Of("ui.stat.str_multiplier", Lv => Lv > 0 ? $"×{DismemberStrMultipliers[Clamp(Lv, 3) - 1]:0.0}" : null)
           }),
         HeroDisplayNameResolver: () => DotaLocalization.T("pudge.hero_display"),
-        PrimaryAttribute: DotaPrimaryAttribute.Strength);
+        PrimaryAttribute: DotaPrimaryAttribute.Strength,
+        InnatePassiveId: "pudge.flesh_heap");
 
       HeroSkillRegistry.Register(Ctx, Build);
     }

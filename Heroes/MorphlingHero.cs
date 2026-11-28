@@ -322,7 +322,8 @@ namespace Pathos.DotaHeroes.Heroes
             DotaSkillStat.Of("ui.stat.bonus_cast_range", Lv => Lv > 0 ? "+" + DotaHelpFormat.Tiles(Lv - 1) : null)
           }),
         HeroDisplayNameResolver: () => DotaLocalization.T("morph.hero_display"),
-        PrimaryAttribute: DotaPrimaryAttribute.Agility);
+        PrimaryAttribute: DotaPrimaryAttribute.Agility,
+        InnatePassiveId: "morphling.ebb_flow");
 
       HeroSkillRegistry.Register(Ctx, Build);
     }
