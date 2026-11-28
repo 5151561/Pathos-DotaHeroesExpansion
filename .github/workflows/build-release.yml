@@ -25,6 +25,7 @@ jobs:
   build:
     name: Build & Package (Windows)
     runs-on: windows-latest
+    timeout-minutes: 20
     permissions:
       contents: write
       id-token: write
@@ -74,12 +75,30 @@ jobs:
           Write-Host "Official PathosSetup.exe SHA256: $hash"
 
           # Inno Setup silent install into isolated CI directory
+          $setupLog = Join-Path $env:RUNNER_TEMP "PathosSetup.log"
           $proc = Start-Process -FilePath $installer `
-            -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/NOICONS", "/SP-", "/DIR=$env:PATHOS_INSTALL_DIR" `
-            -Wait -PassThru
+            -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/NOICONS", "/SP-", "/DIR=$env:PATHOS_INSTALL_DIR", "/LOG=$setupLog" `
+            -PassThru
+          if (-not $proc.WaitForExit(180000)) {
+            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+            Get-Process -Name "PathosGame" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+            if (Test-Path $setupLog) {
+              Write-Host "=== PathosSetup.log (tail) ==="
+              Get-Content $setupLog | Select-Object -Last 80
+            }
+            throw "PathosSetup.exe timed out after 180s"
+          }
           if ($proc.ExitCode -ne 0) {
+            if (Test-Path $setupLog) {
+              Get-Content $setupLog | Select-Object -Last 80
+            }
             throw "PathosSetup.exe failed with exit code $($proc.ExitCode)"
           }
+
+          # PathosSetup.exe [Run] launches PathosGame.exe even under /VERYSILENT;
+          # terminate it immediately so it does not keep the CI step open until timeout.
+          Start-Sleep -Seconds 2
+          Get-Process -Name "PathosGame" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 
           $expDir = Join-Path $env:PATHOS_INSTALL_DIR "Expansions"
           New-Item -ItemType Directory -Path $expDir -Force | Out-Null
